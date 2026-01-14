@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Arsip Barang - Discontinued</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light p-4">
+    <div class="container bg-white p-4 shadow-sm rounded">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3>📦 Arsip Barang (Discontinued)</h3>
+            <a href="/" class="btn btn-secondary">Kembali ke Dashboard</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Nama Barang</th>
+                        <th>Kategori</th>
+                        <th>Stok Terakhir</th>
+                        <th>Lokasi Terakhir</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (items.length === 0) { %>
+                        <tr><td colspan="5" class="text-center">Tidak ada barang yang diarsip.</td></tr>
+                    <% } %>
+                    <% items.forEach(item => { %>
+                    <tr>
+                        <td><%= item.item_name %></td>
+                        <td><%= item.category %></td>
+                        <td><%= item.stock_qty %></td>
+                        <td><%= item.storage_location %></td>
+                        <td>
+                            <form action="/activate-item/<%= item.id %>" method="POST">
+                                <button class="btn btn-success btn-sm fw-bold">AKTIFKAN KEMBALI</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

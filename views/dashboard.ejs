@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Inventory</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .critical-stock { 
+            background-color: #f8d7da !important; 
+        }
+        .btn-qty { 
+            padding: 0.1rem 0.5rem; 
+            font-weight: bold; 
+        }
+        .search-container { 
+            max-width: 400px; 
+        }
+    </style>
+</head>
+<body class="bg-light p-4">
+    <div class="container bg-white p-4 shadow-sm rounded">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="mb-0">Manajemen Inventaris</h2>
+                <p class="text-muted">
+                    Halo, <strong><%= user.username %></strong> 
+                    (<span class="badge bg-info text-dark text-capitalize"><%= user.role %></span>)
+                </p>
+            </div>
+            <a href="/logout" class="btn btn-outline-danger shadow-sm">Logout</a>
+        </div>
+        
+
+        <% if (user.role === 'manager') { %>
+            <div class="mb-3 text-end">
+                <a href="/archive" class="btn btn-outline-dark btn-sm fw-bold">
+                    📂 Buka Arsip Barang
+                </a>
+            </div>
+        <% } %>
+        <hr>
+        
+        <% if (user.role === 'manager') { %>
+            <div class="card border-primary mb-4 shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">Tambah Barang Baru</h5>
+                </div>
+                <div class="card-body">
+                    <form action="/add-item" method="POST" class="row g-3">
+                        
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Nama Barang</label>
+                            <input name="item_name" class="form-control" placeholder="Contoh: Kertas A4" required>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">Kategori</label>
+                            <select name="category" class="form-select">
+                                <option value="" selected disabled>Pilih Kategori</option>
+                                <option value="Elektronik">Elektronik</option>
+                                <option value="ATK">ATK</option>
+                                <option value="Makanan">Makanan</option>
+                                <option value="Peralatan">Peralatan</option>
+                                </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">Harga</label>
+                            <input name="price" type="number" class="form-control" placeholder="0">
+                        </div>
+
+                        <div class="col-md-1">
+                            <label class="form-label small fw-bold">Stok</label>
+                            <input name="stock_qty" type="number" class="form-control" placeholder="0" required>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">Batas Minimum</label>
+                            <input name="min_stock" type="number" class="form-control" placeholder="5" required>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold">Lokasi</label>
+                            <input name="storage_location" class="form-control" placeholder="Rak / Gudang">
+                        </div>
+
+                        <div class="col-md-12 text-end">
+                            <button type="submit" class="btn btn-primary px-5 fw-bold shadow-sm">
+                                Simpan Barang
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        <% } %>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <form action="/" method="GET" class="d-flex search-container shadow-sm">
+                    <input 
+                        type="text" 
+                        name="search" 
+                        class="form-control" 
+                        placeholder="Cari nama barang..." 
+                        value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>"
+                    >
+                    <button type="submit" class="btn btn-secondary ms-1 px-4">Cari</button>
+                    
+                    <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
+                        <a href="/" class="btn btn-outline-secondary ms-1">Reset</a>
+                    <% } %>
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered align-middle shadow-sm">
+                <thead class="table-dark text-center">
+                    <tr>
+                        <th>Nama Barang</th>
+                        <th style="width: 180px;">Stok Saat Ini</th>
+                        <th>Batas Min</th>
+                        <th>Lokasi Storage</th>
+                        <th>Tanggal Terdaftar</th>
+                        <th>User Terakhir</th>
+                        <th>Status</th>
+                        <th>Aksi Manajemen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (items.length === 0) { %>
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <%= (typeof searchQuery !== 'undefined' && searchQuery) ? 'Barang tidak ditemukan dalam sistem.' : 'Belum ada data barang tersimpan.' %>
+                            </td>
+                        </tr>
+                    <% } %>
+
+                    <% items.forEach(item => { %>
+                    <tr class="<%= item.stock_qty <= item.min_stock ? 'critical-stock' : '' %>">
+                        
+                        <td class="fw-bold px-3">
+                            <%= item.item_name %>
+                        </td>
+                        
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center align-items-center gap-2">
+                                <form action="/update-stock/<%= item.id %>" method="POST" class="m-0">
+                                    <input type="hidden" name="action" value="sub">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger btn-qty shadow-sm">
+                                        -
+                                    </button>
+                                </form>
+                                
+                                <span class="fs-5 fw-bold mx-2" style="min-width: 40px;">
+                                    <%= item.stock_qty %>
+                                </span>
+                                
+                                <form action="/update-stock/<%= item.id %>" method="POST" class="m-0">
+                                    <input type="hidden" name="action" value="add">
+                                    <button type="submit" class="btn btn-sm btn-outline-success btn-qty shadow-sm">
+                                        +
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+
+                        <td class="text-center text-muted">
+                            <%= item.min_stock %>
+                        </td>
+
+                        <td class="px-3 text-center">
+                            <%= item.storage_location || 'Belum Diatur' %>
+                        </td>
+                        
+                        <td class="text-center small text-muted">
+                            <%= (item.create_at && item.create_at != '0000-00-00 00:00:00') ? new Date(item.create_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-' %>
+                        </td>
+
+                        <td class="text-center">
+                            <% if (item.updated_by) { %>
+                                <span class="badge bg-light text-dark border">
+                                    <%= item.updated_by %>
+                                </span>
+                            <% } else { %>
+                                <small class="text-muted">Original Input</small>
+                            <% } %>
+                        </td>
+
+                        <td class="text-center">
+                            <% if (item.stock_qty <= item.min_stock) { %>
+                                <span class="badge bg-danger shadow-sm">🚨 RESTOCK</span>
+                            <% } else { %>
+                                <span class="badge bg-success shadow-sm">✅ AMAN</span>
+                            <% } %>
+                        </td>
+                        
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                
+                                <% if (user.role === 'manager') { %>
+                                    
+                                    <button type="button" class="btn btn-sm btn-warning px-3 shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#editModal<%= item.id %>">
+                                        EDIT
+                                    </button>
+
+                                    <form action="/delete-item/<%= item.id %>" method="POST" class="m-0">
+                                        <button type="submit" class="btn btn-sm btn-danger px-3 shadow-sm fw-bold" onclick="return confirm('Apakah Anda yakin ingin menghapus data <%= item.item_name %>?')">
+                                            HAPUS
+                                        </button>
+                                    </form>
+
+                                    <form action="/discontinue-item/<%= item.id %>" method="POST" class="d-inline">
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-dark px-3 shadow-sm fw-bold" 
+                                                onclick="return confirm('Arsipkan barang ini (Discontinue)? Barang tidak akan muncul di daftar aktif.')">
+                                            DISCONTINUE
+                                        </button>
+                                    </form>
+
+                                    <div class="modal fade" id="editModal<%= item.id %>" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content text-start border-warning shadow-lg">
+                                                <form action="/edit-item/<%= item.id %>" method="POST">
+                                                    
+                                                    <div class="modal-header bg-warning">
+                                                        <h5 class="modal-title fw-bold">Update Data: <%= item.item_name %></h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    
+                                                    <div class="modal-body">
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-bold">Nama Barang</label>
+                                                            <input name="item_name" class="form-control border-primary" value="<%= item.item_name %>" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-bold">Minimum Stock</label>
+                                                            <input name="min_stock" type="number" class="form-control border-primary" value="<%= item.min_stock %>" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-bold">Lokasi Penyimpanan</label>
+                                                            <input name="storage_location" class="form-control border-primary" value="<%= item.storage_location %>">
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div class="modal-footer bg-light">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                                                        <button type="submit" class="btn btn-primary fw-bold">Simpan Perubahan</button>
+                                                    </div>
+
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <% } else { %>
+                                    <span class="badge bg-secondary opacity-75 py-2 px-3">
+                                        Hanya Update Stok
+                                    </span>
+                                <% } %>
+
+                            </div>
+                        </td>
+
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
